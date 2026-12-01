@@ -45,3 +45,12 @@ Automated tests use synthetic data and fake provider calls. Security cases cover
 CI runs checks/tests/build and a known-vulnerability dependency audit on changes and weekly; Dependabot proposes updates. Source pattern checks and maintainer secret scans reduce accidental publication risks but are not exhaustive. Report security concerns through [the private disclosure process](../SECURITY.md).
 
 Implementation references: [Plaid token handling](https://plaid.com/docs/launch-checklist/), [Plaid Link CSP](https://plaid.com/docs/link/web/), [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage), [Electron security guidance](https://www.electronjs.org/docs/latest/tutorial/security).
+
+
+## Outbound data and release checks
+
+The desktop renderer restricts HTTP and WebSocket requests to the exact loopback service origin. Plaid requests reject redirects. The packaged Electron binary disables Node option injection, Node inspector arguments and extra file URL privileges before signing. Its isolated Actual connector uses Electron’s Node child mode. Production connections require the in-process desktop bootstrap and Keychain-backed vault. Bank configuration, exchange, disconnect and sync operations take turns so an older sync cannot restore a disconnected Item.
+
+Sharing live finance data with the assistant requires selecting it for each message. The model receives account names, balances, spending evidence and totals. The projection omits account masks, bank connection IDs and provider transaction IDs. Conversation history and selected attachments can still contain information supplied earlier. Worker processes receive an allowlist of environment settings for local runtimes and caches.
+
+Build the desktop release from a Git checkout. Packaging checks tracked sources and stages tracked runtime files alongside a fresh frontend build. CI scans reachable Git history for credential patterns using a checksum-pinned Gitleaks release.

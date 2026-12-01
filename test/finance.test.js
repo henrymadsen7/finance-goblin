@@ -284,3 +284,43 @@ test("Plaid entertainment is not inferred to be a recurring subscription; migrat
   assert.equal(s.get("transaction", "a").category, "Subscriptions");
   assert.deepEqual(s.get("preferences", "budgets"), { Subscriptions: 2000 });
 });
+
+test("model context carries spending evidence without provider identifiers or future private fields", async (t) => {
+  const { financeContext } = await import("../server/assistant/context.js");
+  const { s } = makeStore(t);
+  s.put("account", "private-account", {
+    id: "private-account",
+    name: "Checking",
+    currency: "USD",
+    mask: "private-mask",
+    itemId: "private-item",
+    futureField: "private-value",
+  });
+  s.put("transaction", "private-transaction", {
+    id: "private-transaction",
+    accountId: "private-account",
+    date: "2026-01-01",
+    type: "expense",
+    amount: -500,
+    payee: "Coffee",
+    category: "Food",
+  });
+  const context = financeContext(s, "live", "Coffee");
+  assert.equal(context.transactions[0].account, "Checking");
+  assert.equal(context.monthlyTotals[0].expenses, 500);
+  assert.doesNotMatch(JSON.stringify(context), /private-/);
+});
+
+test("local helpers inherit only explicit runtime settings", async () => {
+  const { workerEnvironment } = await import("../server/worker-environment.js");
+  assert.deepEqual(
+    workerEnvironment({
+      LANG: "en_US.UTF-8",
+      PLAID_SECRET: "dummy",
+      GITHUB_TOKEN: "dummy",
+      NODE_OPTIONS: "--inspect",
+      PYTHONPATH: "private",
+    }),
+    { LANG: "en_US.UTF-8" },
+  );
+});

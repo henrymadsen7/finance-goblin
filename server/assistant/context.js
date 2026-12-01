@@ -104,6 +104,9 @@ export function financeContext(store, mode, query) {
       .list("transaction")
       .filter((t) => ids.has(t.accountId)),
     months = new Map();
+  const accountNames = new Map(
+    accounts.map((account) => [account.id, account.name]),
+  );
   for (const t of transactions) {
     const month = t.date?.slice(0, 7);
     if (!months.has(month)) months.set(month, []);
@@ -116,7 +119,17 @@ export function financeContext(store, mode, query) {
     amountUnit: "integer cents",
     coverage:
       "Accounts are complete. Monthly totals cover all stored USD transactions; transaction evidence below is a relevant subset. Exclude transfers and pending from posted operating spending; refunds reduce expenses. Balances may be unknown or stale.",
-    accounts,
+    accounts: accounts.map(
+      ({ name, institution, type, balance, available, currency, asOf }) => ({
+        name,
+        institution,
+        type,
+        balance,
+        available,
+        currency,
+        asOf,
+      }),
+    ),
     budgets: store.get("preferences", "budgets") || {},
     monthlyTotals: [...months]
       .sort((a, b) => b[0].localeCompare(a[0]))
@@ -126,6 +139,14 @@ export function financeContext(store, mode, query) {
       [...transactions].sort((a, b) => b.date.localeCompare(a.date)),
       query,
       150,
-    ),
+    ).map(({ date, payee, amount, category, type, pending, accountId }) => ({
+      date,
+      payee,
+      amount,
+      category,
+      type,
+      pending,
+      account: accountNames.get(accountId),
+    })),
   };
 }

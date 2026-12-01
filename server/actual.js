@@ -1,3 +1,4 @@
+import { workerEnvironment } from "./worker-environment.js";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 export function readActual(config) {
@@ -8,7 +9,7 @@ export function readActual(config) {
       {
         stdio: ["pipe", "pipe", "ignore"],
         env: {
-          ...process.env,
+          ...workerEnvironment(),
           ...(process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
         },
       },

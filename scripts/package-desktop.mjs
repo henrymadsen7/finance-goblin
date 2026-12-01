@@ -1,7 +1,9 @@
+import { flipFuses, FuseVersion, FuseV1Options } from "@electron/fuses";
 import { packager } from "@electron/packager";
 import { rebuild } from "@electron/rebuild";
 import {
   cpSync,
+  lstatSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -24,22 +26,43 @@ const stage = join(root, ".local/desktop-stage");
 const output = join(homedir(), "Library/Caches/Finance Goblin/Build");
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true, mode: 0o700 });
-for (const dir of ["dist", "server", "public", "desktop", "shared"])
-  cpSync(join(root, dir), join(stage, dir), { recursive: true });
-cpSync(join(root, "README.md"), join(stage, "README.md"));
-for (const file of [
-  "LICENSE",
-  "SECURITY.md",
-  "CONTRIBUTING.md",
-  "CODE_OF_CONDUCT.md",
-  "package-lock.json",
-])
-  cpSync(join(root, file), join(stage, file));
-cpSync(join(root, "docs"), join(stage, "docs"), { recursive: true });
-cpSync(
-  join(root, "THIRD_PARTY_NOTICES.md"),
-  join(stage, "THIRD_PARTY_NOTICES.md"),
-);
+execFileSync(process.execPath, [join(root, "scripts/check-source.mjs")], {
+  cwd: root,
+  stdio: "inherit",
+});
+const releaseFiles = execFileSync(
+  "git",
+  [
+    "ls-files",
+    "-z",
+    "--",
+    "server",
+    "public",
+    "desktop",
+    "shared",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    "package-lock.json",
+    "THIRD_PARTY_NOTICES.md",
+  ],
+  { cwd: root },
+)
+  .toString()
+  .split("\0")
+  .filter(Boolean);
+for (const file of releaseFiles) {
+  const source = join(root, file);
+  if (!lstatSync(source).isFile())
+    throw Error("Release sources must be regular files.");
+  mkdirSync(dirname(join(stage, file)), { recursive: true });
+  cpSync(source, join(stage, file));
+}
+// Vite empties dist on build. Public assets are served explicitly by Express.
+cpSync(join(root, "dist"), join(stage, "dist"), { recursive: true });
 writeFileSync(
   join(stage, "package.json"),
   JSON.stringify({
@@ -123,6 +146,14 @@ const result = await packager({
   quiet: false,
 });
 const bundle = join(result[0], "Finance Goblin.app");
+// Actual uses a dedicated Node child. Other desktop debugging and file
+// privileges can be removed before signing the executable.
+await flipFuses(bundle, {
+  version: FuseVersion.V1,
+  [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+  [FuseV1Options.EnableNodeCliInspectArguments]: false,
+  [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
+});
 // Remove Finder's icon metadata from our newly generated bundle before signing.
 // Preserve quarantine and every other security-related attribute.
 try {

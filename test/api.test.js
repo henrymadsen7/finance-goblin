@@ -110,16 +110,19 @@ test("desktop service rejects ordinary browser access and supports scoped one-ti
     desktopPort = 14320,
     base = `http://localhost:${desktopPort}`,
     secret = "test-desktop-session";
-  const child = spawn(process.execPath, ["server/index.js"], {
-    cwd: new URL("..", import.meta.url),
-    env: {
-      ...process.env,
-      PORT: String(desktopPort),
-      FINANCE_DATA_DIR: dir,
-      FINANCE_DESKTOP_SESSION: secret,
+  const child = spawn(
+    process.execPath,
+    ["--import", "./test/fixtures/desktop-session.mjs", "server/index.js"],
+    {
+      cwd: new URL("..", import.meta.url),
+      env: {
+        ...process.env,
+        PORT: String(desktopPort),
+        FINANCE_DATA_DIR: dir,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
     },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  );
   t.after(async () => {
     if (child.exitCode === null && child.signalCode === null) {
       const exited = once(child, "exit");
@@ -143,6 +146,35 @@ test("desktop service rejects ordinary browser access and supports scoped one-ti
     await fetch(base + "/api/state", { headers: { Cookie: cookie } })
   ).json();
   assert.equal(state.desktop, true);
+  const invalidJson = await fetch(base + "/api/provider/config", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      "Content-Type": "application/json",
+      "X-Finance-CSRF": state.csrf,
+    },
+    body: "synthetic-private-input",
+  });
+  assert.equal(invalidJson.status, 400);
+  assert.deepEqual(await invalidJson.json(), {
+    error: "Invalid JSON request.",
+  });
+  const configResult = await fetch(base + "/api/provider/config", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      "Content-Type": "application/json",
+      "X-Finance-CSRF": state.csrf,
+    },
+    body: JSON.stringify({
+      environment: "production",
+      clientId: "synthetic-client",
+      secret: "synthetic-secret",
+      redirectUri: base + "/oauth/callback",
+    }),
+  });
+  assert.equal(configResult.status, 400);
+  assert.match((await configResult.json()).error, /Keychain/);
   const dashboardPage = await fetch(base + "/", {
     headers: { Cookie: cookie },
   });

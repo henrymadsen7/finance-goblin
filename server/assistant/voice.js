@@ -1,3 +1,4 @@
+import { workerEnvironment } from "../worker-environment.js";
 import { spawn } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ export function transcribeVoice(base64, location) {
       [join(dirname(fileURLToPath(import.meta.url)), "transcribe.py")],
       {
         stdio: ["pipe", "pipe", "pipe"],
-        env: { ...process.env, HF_HUB_OFFLINE: "1" },
+        env: { ...workerEnvironment(), HF_HUB_OFFLINE: "1" },
       },
     );
     let output = "",

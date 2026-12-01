@@ -270,6 +270,7 @@ export default function Assistant({ scope }: { scope: "life" | "finance" }) {
     e.preventDefault();
     if (!message.trim() || busy || voice.active) return;
     const text = message;
+    setShare(false);
     setMessage("");
     await work(async () => {
       await request(`/api/assistant/${scope}/chat`, {
@@ -1106,7 +1107,7 @@ export default function Assistant({ scope }: { scope: "life" | "finance" }) {
                               />
                               {scope === "life"
                                 ? "Use my Life & Google data"
-                                : "Use my Finance data"}
+                                : "Share finance data for this message"}
                             </label>
                             <p>
                               {scope === "life"

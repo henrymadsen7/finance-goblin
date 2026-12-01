@@ -40,14 +40,26 @@ export async function publicText(
       {
         method: "GET",
         headers: { Accept: "text/calendar, application/json, text/plain" },
-        lookup: (_host, _opts, cb) => cb(null, address.address, address.family),
+        agent: false,
+        autoSelectFamily: false,
+        family: address.family,
+        lookup: (_host, opts, cb) =>
+          opts.all
+            ? cb(null, [address])
+            : cb(null, address.address, address.family),
       },
       (res) => {
         if ([301, 302, 303, 307, 308].includes(res.statusCode)) {
           res.resume();
           if (redirects >= 3)
             return reject(Error("Too many source redirects."));
-          return publicText(new URL(res.headers.location, url), {
+          let destination;
+          try {
+            destination = new URL(res.headers.location || "", url);
+          } catch {
+            return reject(Error("Invalid source redirect."));
+          }
+          return publicText(destination, {
             maxBytes,
             redirects: redirects + 1,
           }).then(resolve, reject);

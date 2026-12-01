@@ -124,45 +124,20 @@ export default function Platform() {
                 strokeWidth={i % 5 === 0 ? 1.4 : 0.6}
               />
             ))}
-            {Array.from({ length: 14 }, (_, i) => (
-              <text
-                key={i}
-                x={750 + ((i * 71) % 500)}
-                y={80 + i * 53}
-                fill="#b8cebc"
-                opacity=".22"
-                fontSize="11"
-                fontFamily="monospace"
-              >
-                {
-                  [
-                    "root → branch → bloom",
-                    "const tomorrow = await today()",
-                    "01001000 01101111 01101101 01100101",
-                    "{ rhythm, memory, possibility }",
-                    "growth += a_little_every_day",
-                  ][i % 5]
-                }
-              </text>
-            ))}
           </svg>
         </div>
         <div className="welcome-content">
           <span className="welcome-mark">
             <Leaf size={23} />
           </span>
-          <h1>
-            <span>Welcome</span>
-            <i aria-hidden="true" />
-          </h1>
-          <p>Choose your workspace.</p>
+          <h1>Workspaces</h1>
           <div className="welcome-choices">
             <button onClick={() => enter("life")}>
               <GlassChrome radius={22} />
               <Leaf size={25} />
               <span>
                 <strong>Life</strong>
-                <small>Your days, projects, and people.</small>
+                <small>Calendar, projects &amp; people</small>
               </span>
               <ArrowUpRight size={22} />
             </button>
@@ -171,7 +146,7 @@ export default function Platform() {
               <Wallet size={25} />
               <span>
                 <strong>Finance Goblin</strong>
-                <small>Your money, clearly.</small>
+                <small>Accounts, spending &amp; budgets</small>
               </span>
               <ArrowUpRight size={22} />
             </button>
@@ -191,9 +166,6 @@ export default function Platform() {
             Open my last workspace next time
           </label>
         </div>
-        <span className="welcome-bottom">
-          A little more room for what matters.
-        </span>
       </main>
     );
   return (

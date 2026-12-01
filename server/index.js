@@ -35,13 +35,17 @@ const store = createStore(
 );
 migratePlaidCategories(store);
 const csrf = randomBytes(32).toString("hex");
-const desktopSecret =
-  runtime.desktopSecret || process.env.FINANCE_DESKTOP_SESSION;
+const desktopSecret = runtime.desktopSecret;
 delete process.env.FINANCE_DESKTOP_SESSION;
+const protectedDesktop = Boolean(
+  desktopSecret &&
+  runtime.vaultKey &&
+  runtime.keyProtection === "macos-keychain",
+);
 const desktopAccess = desktopSecret ? createDesktopAccess(desktopSecret) : null;
 const browserAccess = desktopAccess ? null : createBrowserAccess();
 if (
-  !desktopAccess &&
+  !protectedDesktop &&
   store.get("config", "plaid")?.environment === "production"
 ) {
   store.close();
@@ -161,7 +165,7 @@ app.use((req, res, next) => {
           "Use the private launch link printed in your Finance Goblin terminal. Do not share that link.",
         );
   }
-  if (req.path.startsWith("/api/")) {
+  if (/^\/api(?:\/|$)/i.test(req.path)) {
     if (
       req.headers["sec-fetch-site"] === "cross-site" ||
       (req.headers.origin &&
@@ -194,6 +198,23 @@ app.use("/api/assistant", assistantService);
 const wrap = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
 let syncing = false;
+// A disconnect, exchange or credential change must finish before another
+// sync can use the old credentials or write an obsolete Item back to the vault.
+const bankChange = (handler) =>
+  wrap(async (req, res) => {
+    if (syncing)
+      return res
+        .status(409)
+        .json({
+          error: "A sync or bank change is in progress. Try again shortly.",
+        });
+    syncing = true;
+    try {
+      await handler(req, res);
+    } finally {
+      syncing = false;
+    }
+  });
 app.get("/api/state", (req, res) => {
   const demo = req.query.mode === "demo";
   const data = demo
@@ -233,7 +254,13 @@ app.get("/api/state", (req, res) => {
     },
     connections: store
       .list("item")
-      .map(({ accessToken, cursor, ...safe }) => safe),
+      .map(({ id, institution, lastSync, error, errorCode }) => ({
+        id,
+        institution,
+        lastSync,
+        error,
+        errorCode,
+      })),
     categories,
     serverTime: new Date().toISOString(),
     origin,
@@ -298,6 +325,9 @@ app.get("/oauth/callback", (req, res, next) => {
     return sendHTML(res, join(root, "public/bank-link.html"));
   next();
 });
+app.get("/favicon.svg", (_req, res) =>
+  res.sendFile(join(root, "public/favicon.svg")),
+);
 app.get("/bank-link.js", (req, res) =>
   res.sendFile(join(root, "public/bank-link.js")),
 );
@@ -330,9 +360,9 @@ const configSchema = z.object({
 });
 app.post(
   "/api/provider/config",
-  wrap(async (req, res) => {
+  bankChange(async (req, res) => {
     const config = configSchema.parse(req.body);
-    if (!desktopAccess && config.environment === "production")
+    if (!protectedDesktop && config.environment === "production")
       return res.status(400).json({
         error:
           "Connect real banks in the Finance Goblin desktop app, which protects your vault key with macOS Keychain. Browser development supports Sandbox only.",
@@ -340,11 +370,13 @@ app.post(
     const old = store.get("config", "plaid");
     if (
       old &&
-      old.environment !== config.environment &&
+      (old.environment !== config.environment ||
+        old.clientId !== config.clientId) &&
       store.list("item").length
     )
       return res.status(409).json({
-        error: "Disconnect existing banks before switching environments.",
+        error:
+          "Disconnect existing banks before changing Plaid accounts or environments.",
       });
     await plaid(config, "institutions/get", {
       count: 1,
@@ -383,7 +415,7 @@ app.post(
 );
 app.post(
   "/api/provider/exchange",
-  wrap(async (req, res) => {
+  bankChange(async (req, res) => {
     const { publicToken, institution } = z
       .object({
         publicToken: z.string().min(10).max(500),
@@ -489,13 +521,9 @@ app.post(
 );
 app.post(
   "/api/connections/:id/disconnect",
-  wrap(async (req, res) => {
+  bankChange(async (req, res) => {
     const item = store.get("item", req.params.id);
     if (!item) return res.status(404).json({ error: "Connection not found." });
-    if (syncing)
-      return res
-        .status(409)
-        .json({ error: "Wait for the current sync to finish." });
     await plaid(store.get("config", "plaid"), "item/remove", {
       access_token: item.accessToken,
     });
@@ -688,9 +716,11 @@ app.use((err, req, res, next) => {
     )
     .json({
       error:
-        err instanceof z.ZodError
-          ? "Please check the input format."
-          : err.message || "Request failed.",
+        err.type === "entity.parse.failed"
+          ? "Invalid JSON request."
+          : err instanceof z.ZodError
+            ? "Please check the input format."
+            : err.message || "Request failed.",
     });
 });
 const server = secure

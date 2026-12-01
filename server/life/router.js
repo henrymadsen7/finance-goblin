@@ -372,6 +372,10 @@ export function createLifeRouter(store, { origin, csrf } = {}) {
     "/connections/:id",
     wrap(async (req, res) => {
       const id = req.params.id;
+      if (syncing.has(id))
+        return res
+          .status(409)
+          .json({ error: "Wait for the source refresh to finish." });
       store.batch(() => {
         for (const kind of ["event", "message", "driveFile"])
           for (const row of store.list(kind))

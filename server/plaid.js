@@ -43,11 +43,12 @@ export async function plaid(config, path, body) {
   const host = config.environment === "production" ? "production" : "sandbox";
   const response = await fetch(`https://${host}.plaid.com/${path}`, {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      ...body,
       client_id: config.clientId,
       secret: config.secret,
-      ...body,
     }),
     signal: AbortSignal.timeout(30000),
   });

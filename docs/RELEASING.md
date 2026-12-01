@@ -1,6 +1,6 @@
 # Release preparation
 
-The GitHub repository is a source preview. Visibility, an MIT license, and passing tests do not imply a security audit or a signed public binary. Keep the repository private until the maintainer completes the public-source review.
+Finance Goblin is published as MIT-licensed source. The Mac build uses a local ad-hoc signature. Public binary distribution requires separate signing and notarization.
 
 ## Source release
 

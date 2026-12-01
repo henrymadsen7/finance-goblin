@@ -71,6 +71,7 @@ async function connect(receivedRedirectUri) {
         }
       },
       onExit: (err) => {
+        sessionStorage.removeItem("fg-desktop-link-token");
         if (err)
           error.textContent =
             err.display_message || "The connection was not completed.";

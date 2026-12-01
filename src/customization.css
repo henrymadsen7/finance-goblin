@@ -961,6 +961,21 @@ dialog.settings-dialog {
     margin-right: 14px;
   }
 }
+/* Glass belongs to navigation. Keep a stable surface behind financial data. */
+.app .topbar {
+  background: linear-gradient(115deg,
+    color-mix(in srgb, var(--surface) 90%, transparent),
+    color-mix(in srgb, var(--surface) 78%, transparent));
+  backdrop-filter: saturate(118%) blur(18px);
+  box-shadow: inset 0 1px color-mix(in srgb, var(--text) 7%, transparent);
+}
+.app :is(.bank-switcher, .periods) button.active {
+  box-shadow: inset 0 1px color-mix(in srgb, var(--text) 14%, transparent),
+    0 1px 3px #0002;
+}
+.app :is(.metric strong, .amount, .market-tooltip) {
+  font-variant-numeric: tabular-nums;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .app .panel,
   .app .metric,

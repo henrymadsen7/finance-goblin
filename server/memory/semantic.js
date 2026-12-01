@@ -1,3 +1,4 @@
+import { workerEnvironment } from "../worker-environment.js";
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
@@ -28,7 +29,7 @@ export function createEmbedder() {
         "venv/bin/python",
       ),
       [join(dirname(fileURLToPath(import.meta.url)), "embedding_worker.py")],
-      { stdio: ["pipe", "pipe", "pipe"] },
+      { stdio: ["pipe", "pipe", "pipe"], env: workerEnvironment() },
     );
     const proc = child;
     const failed = () => {

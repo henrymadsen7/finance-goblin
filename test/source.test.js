@@ -27,6 +27,8 @@ test("source guard rejects tracked secrets and data while leaving ignored local 
   assert.equal(check().status, 0);
   for (const [path, content] of [
     ["leak.txt", "ghp_" + "A".repeat(36)],
+    ["google.txt", "GOCSP" + "X-" + "a".repeat(24)],
+    ["plaid.txt", "link-" + "sandbox-" + "a".repeat(36)],
     ["statement.csv", "date,payee,amount"],
     ["tls.pem", "synthetic certificate"],
     ["vault.key.os", "synthetic wrapped key"],

@@ -238,6 +238,7 @@ if (isPrimary)
         permission === "media" &&
         contents?.id === window?.webContents.id &&
         contents.getURL().startsWith(origin + "/") &&
+        details?.isMainFrame === true &&
         details?.mediaTypes?.length === 1 &&
         details.mediaTypes[0] === "audio";
       appSession.setPermissionRequestHandler(
@@ -261,13 +262,20 @@ if (isPrimary)
           requestingOrigin === origin &&
           details.mediaType === "audio",
       );
+      // Cookies are host-scoped. Restrict every HTTP request in the privileged
+      // partition to the exact service origin, including its port and redirects.
+      appSession.webRequest.onBeforeRequest(
+        { urls: ["http://*/*", "https://*/*", "ws://*/*", "wss://*/*"] },
+        ({ url }, callback) =>
+          callback({ cancel: new URL(url).origin !== origin }),
+      );
       appSession.webRequest.onHeadersReceived((details, callback) => {
         if (details.url.startsWith(origin + "/"))
           callback({
             responseHeaders: {
               ...details.responseHeaders,
               "Content-Security-Policy": [
-                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src 'none'; form-action 'none'",
               ],
             },
           });

@@ -1,3 +1,4 @@
+import { workerEnvironment } from "../worker-environment.js";
 import { createConversationLibrary } from "../memory/library.js";
 import { memoryRouter } from "../memory/router.js";
 import { Router } from "express";
@@ -39,7 +40,7 @@ export function runHermes(
     const child = spawn(python, [join(root, "hermes_bridge.py"), location], {
       cwd: location,
       env: {
-        ...process.env,
+        ...workerEnvironment(),
         HERMES_SAFE_MODE: "1",
         HERMES_IGNORE_USER_CONFIG: "1",
         HERMES_IGNORE_RULES: "1",

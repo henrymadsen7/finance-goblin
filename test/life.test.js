@@ -289,7 +289,15 @@ test("assistant scopes isolate history, memory and documents; context is opt-in,
   const sent = [],
     finance = {
       list: (k) =>
-        k === "account" ? [{ id: "private-account", balance: 12000 }] : [],
+        k === "account"
+          ? [
+              {
+                id: "private-account",
+                name: "Synthetic checking",
+                balance: 12000,
+              },
+            ]
+          : [],
       get: () => null,
     },
     runner = async (p) => {
@@ -341,13 +349,14 @@ test("assistant scopes isolate history, memory and documents; context is opt-in,
     shareContext: true,
     financeMode: "demo",
   });
-  assert.ok(!sent[1].prompt.includes("private-account"));
+  assert.ok(!sent[1].prompt.includes("Synthetic checking"));
   await call("/finance/chat", {
     message: "Look at finance",
     shareContext: true,
     financeMode: "live",
   });
-  assert.ok(sent[2].prompt.includes("private-account"));
+  assert.ok(sent[2].prompt.includes("Synthetic checking"));
+  assert.ok(!sent[2].prompt.includes("private-account"));
   assert.ok(
     !JSON.stringify((await call("/finance", undefined, "GET")).data).includes(
       "Help me plan",

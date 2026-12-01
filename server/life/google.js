@@ -28,8 +28,11 @@ export function createGoogle(domain, origin, { fetcher = fetch } = {}) {
         grant_type: "refresh_token",
       }),
     });
+    const current = domain.store.get("connection", connection.id);
+    if (!current || current.refreshToken !== connection.refreshToken)
+      throw Error("Google authorization changed during refresh. Try again.");
     connection = {
-      ...connection,
+      ...current,
       token: data.access_token,
       expiresAt: Date.now() + data.expires_in * 1000,
     };

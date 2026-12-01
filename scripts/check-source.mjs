@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,7 +22,9 @@ const signatures = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}\b/,
   /\bgithub_pat_[A-Za-z0-9_]{40,}\b/,
-  /\baccess-(?:production|development|sandbox)-[a-f0-9-]{30,}\b/i,
+  /\b(?:access|public|link)-(?:production|development|sandbox)-[a-f0-9-]{30,}\b/i,
+  /\bGOCSPX-[\w-]{20,}\b/,
+  /\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{40,}\b/,
   /\bAKIA[0-9A-Z]{16}\b/,
   /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/,
   /\/Users\/[A-Za-z0-9._-]+\//,
@@ -31,6 +33,10 @@ const failures = [];
 for (const path of files) {
   if (blocked.test(path) && !path.endsWith(".env.example"))
     failures.push(`${path}: private/generated file type`);
+  if (!lstatSync(resolve(repository, path)).isFile()) {
+    failures.push(`${path}: tracked entries must be regular files`);
+    continue;
+  }
   const content = readFileSync(resolve(repository, path));
   if (
     !content.includes(0) &&

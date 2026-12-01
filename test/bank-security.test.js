@@ -19,7 +19,6 @@ test("bank handoff cannot switch connections, read other banks, exchange twice o
         ...process.env,
         PORT: "14322",
         FINANCE_DATA_DIR: dir,
-        FINANCE_DESKTOP_SESSION: "synthetic-desktop-session",
       },
       stdio: ["ignore", "pipe", "pipe"],
     },

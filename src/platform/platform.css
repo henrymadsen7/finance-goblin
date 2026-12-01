@@ -60,45 +60,13 @@
 }
 .welcome-content h1 {
   font-family: Manrope, sans-serif;
-  font-size: clamp(54px, 8vw, 108px);
+  font-size: clamp(42px, 7vw, 86px);
   font-weight: 500;
-  letter-spacing: -6px;
+  letter-spacing: -0.055em;
   line-height: 1.15;
   margin: 0 0 24px;
   display: flex;
   align-items: center;
-}
-.welcome-content h1 span {
-  overflow: hidden;
-  white-space: nowrap;
-  animation: welcome-type 2.3s steps(7, end) both;
-  max-width: max-content;
-}
-.welcome-content h1 i {
-  display: block;
-  width: 2px;
-  height: 0.65em;
-  background: #bdd4b8;
-  margin-left: 10px;
-  animation: welcome-cursor 1.2s steps(2, end) 3;
-}
-@keyframes welcome-type {
-  from {
-    width: 0;
-  }
-  to {
-    width: 7.2ch;
-  }
-}
-@keyframes welcome-cursor {
-  50% {
-    opacity: 0;
-  }
-}
-.welcome-content > p {
-  font-size: 17px;
-  color: #a5b4b9;
-  margin: 0 0 42px;
 }
 .welcome-choices {
   display: grid;
@@ -110,14 +78,14 @@
   isolation: isolate;
   display: flex;
   gap: 18px;
-  align-items: flex-start;
+  align-items: center;
   text-align: left;
   padding: 26px;
   color: #e8eee7;
   background: linear-gradient(140deg, #c2d4c414, #e9f2ed05);
   border: 1px solid #d9eee21c;
   border-radius: 22px;
-  min-height: 144px;
+  min-height: 108px;
   transition:
     background 0.2s,
     transform 0.2s;
@@ -160,12 +128,10 @@
   width: 14px;
   accent-color: #c0d3b6;
 }
-.welcome-bottom {
-  position: absolute;
-  bottom: 35px;
-  left: 8vw;
-  font-size: 11px;
-  color: #71847e;
+.welcome-choices > button:focus-visible,
+.workspace-switch button:focus-visible {
+  outline: 2px solid #c3e4d4;
+  outline-offset: 4px;
 }
 .workspace-switch {
   position: fixed;

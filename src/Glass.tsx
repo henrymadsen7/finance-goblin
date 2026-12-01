@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import LiquidGlass from "liquid-glass-react";
+const reducedEffects =
+  "(prefers-reduced-transparency: reduce), (prefers-contrast: more), (prefers-reduced-motion: reduce), (forced-colors: active)";
 const still = { x: 0, y: 0 };
 // Decorative only: the real buttons retain their native semantics and focus.
 // No screenshots, remote resources, or tracking are used for this effect.
 export function GlassChrome({ radius = 16 }: { radius?: number }) {
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(
+    () => matchMedia(reducedEffects).matches,
+  );
   useEffect(() => {
-    const preferences = matchMedia(
-      "(prefers-reduced-transparency: reduce), (prefers-contrast: more)",
-    );
+    const preferences = matchMedia(reducedEffects);
     const update = () => setReduced(preferences.matches);
     update();
     preferences.addEventListener("change", update);
